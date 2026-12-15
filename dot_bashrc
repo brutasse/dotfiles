@@ -1,14 +1,6 @@
 #
-# ~/.bashrc
+# ~/.bashrc
 #
-
-if [ -z "$INPUTRC" -a ! -f "$HOME/.inputrc" ]; then
-	INPUTRC=/etc/inputrc
-fi
-
-if [ -f /usr/share/bash_completion ]; then
-	. /usr/share/bash_completion
-fi
 
 if [ -f ~/.bash_aliases ]; then
 	. ~/.bash_aliases
@@ -19,8 +11,6 @@ if [ -f ~/.bash_completion ]; then
 fi
 
 . "$HOME/.cargo/env"
-
-eval "$(register-python-argcomplete pipx)"
 
 # Colors
 alias ls='ls --color=auto'
@@ -87,37 +77,10 @@ test -n "$DISPLAY" && export TERM=xterm-kitty
 
 export OOO_FORCE_DESKTOP=gnome
 export EDITOR=/usr/bin/vim
-export TMPDIR=/tmp
-export WORKON_HOME=$HOME/.virtualenvs
 export GPG_TTY=$(tty)
-source /usr/bin/virtualenvwrapper.sh
 
 export PAGER="less -rF"
 
-has_node_modules() {
-	if [ -d node_modules/.bin ]; then
-		export _oldpath=$PATH
-		export PATH=node_modules/.bin:$PATH
-	else
-		if [ -n "$_oldpath" ]; then
-			export PATH=$_oldpath
-			unset _oldpath
-		fi
-	fi
-}
-
-venv_cd() {
-	\cd "$@" && has_node_modules
-}
-alias cd="venv_cd"
-
-fix_png() {
-	for i in `ls -x *.png`
-		do pngcrush -ow $i
-	done
-}
-
-export GOPATH="/home/brute/.go"
 export PATH=~/.local/bin:~/.bin:~/.vim/pack/liquidz/start/vim-iced/bin:~/.go/bin:$PATH
 export PYTHONDONTWRITEBYTECODE=1
 
@@ -153,42 +116,6 @@ function totp() {
 function pwcopy() {
 	echo -n `pwgrep $* | awk '{print $nf}'` | xclip -selection clipboard
 }
-
-function qrtext() {
-	qrencode -o /tmp/qrcode.png $1 && \
-	viewnior /tmp/qrcode.png && \
-	rm /tmp/qrcode.png
-}
-
-alias qrscanner="flatpak run vn.hoabinh.quan.CoBang"
-
-function strftime() {
-	echo
-	echo "   %a  Weekday as locale’s abbreviated name.                      Wed"
-	echo "   %A  Weekday as locale’s full name.                             Wednesday"
-	echo "   %d  Day of the month as a zero-padded decimal number.          25"
-	echo "   %b  Month as locale’s abbreviated name.                        Dec"
-	echo "   %B  Month as locale’s full name.                               December"
-	echo "   %m  Month as a zero-padded decimal number.                     12"
-	echo "   %y  Year without century as a zero-padded decimal number.      13"
-	echo "   %Y  Year with century as a decimal number.                     2014"
-	echo "   %H  Hour (24-hour clock) as a zero-padded decimal number.      17"
-	echo "   %I  Hour (12-hour clock) as a zero-padded decimal number.      05"
-	echo "   %p  Locale’s equivalent of either AM or PM.                    PM"
-	echo "   %M  Minute as a zero-padded decimal number.                    15"
-	echo "   %S  Second as a zero-padded decimal number.                    30"
-	echo "   %f  Microsecond as a decimal number, zero-padded on the left.  000000"
-	echo "   %z  UTC offset in the form +HHMM or -HHMM."
-	echo "   %Z  Time zone name."
-	echo
-}
-
-export VIMCLOJURE_SERVER_JAR="$HOME/code/libs/vimclojure/nailgun-server-2.3.6.jar"
-
-# Silence 'Picked up _JAVA_OPTIONS' message on command-line
-SILENT_JAVA_OPTIONS="$_JAVA_OPTIONS"
-unset _JAVA_OPTIONS
-alias java='java "$_SILENT_JAVA_OPTIONS"'
 
 # WTF ansible
 export ANSIBLE_NOCOWS=1
