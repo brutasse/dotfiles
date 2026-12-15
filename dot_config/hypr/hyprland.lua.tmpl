@@ -251,6 +251,10 @@ hl.config({
         kb_layout  = "us,ch",
         kb_variant = ",fr_mac",
         {{- end }}
+        {{- if eq .chezmoi.hostname "dino" }}
+        kb_layout  = "ch",
+        kb_variant = "fr",
+        {{- end }}
         kb_model   = "",
         kb_options = "grp:alt_shift_toggle",
         kb_rules   = "",
