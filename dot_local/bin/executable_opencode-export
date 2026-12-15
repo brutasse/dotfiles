@@ -259,6 +259,11 @@ def render_tool(item):
         text = ""
     if text.strip():
         parts.append(fence(text))
+    if error:
+        err = state.get("error") or {}
+        msg = err.get("message", "") if isinstance(err, dict) else str(err)
+        if msg:
+            parts.append(f"*Error: {md_safe(msg)}*")
     return "\n\n".join(parts)
 
 
@@ -381,6 +386,9 @@ def flush_turn(turn):
         return bool(turn)
     final = assistants[-1]
     fallback_mode = final.get("agent")
+    # An interrupted final message has no visible answer: its text is
+    # mid-turn narration and stays in the work block in part order.
+    final_answer = final.get("finish") != "error"
 
     def new_seg():
         return {"n_think": 0, "n_tool": 0, "plain": [], "mode": None,
@@ -432,7 +440,7 @@ def flush_turn(turn):
                 )
             elif (
                 itype == "text"
-                and payload is not final
+                and (payload is not final or not final_answer)
                 and item.get("text", "").strip()
             ):
                 seg["plain"].append(md_safe(item["text"].strip()))
@@ -471,7 +479,9 @@ def flush_turn(turn):
     answers = [
         md_safe(item["text"].strip())
         for item in final.get("content") or []
-        if item.get("type") == "text" and item.get("text", "").strip()
+        if final_answer
+        and item.get("type") == "text"
+        and item.get("text", "").strip()
     ]
     for a in answers:
         print()
@@ -532,14 +542,27 @@ def cmd_export(args):
     title, directory, created, updated, agent, model, cost, tin, tout = row
 
     msgs = conn.execute(
-        "SELECT type, data FROM session_message WHERE session_id = ?"
+        "SELECT id, type, data FROM session_message WHERE session_id = ?"
         " ORDER BY seq",
         (args.session_id,),
     ).fetchall()
 
+    # Assistant content may live in session_part instead of data.content.
+    parts = {}
+    for mid, _, pdata in conn.execute(
+        "SELECT message_id, ordinal, data FROM session_part"
+        " WHERE session_id = ? ORDER BY message_id, ordinal",
+        (args.session_id,),
+    ):
+        try:
+            part = json.loads(pdata)
+        except (ValueError, TypeError):
+            continue
+        parts.setdefault(mid, []).append(part)
+
     # Ordered directory history: start + /cd targets.
     dirs = []
-    for mtype, raw in msgs:
+    for _, mtype, raw in msgs:
         if mtype != "location-switched":
             continue
         try:
@@ -555,7 +578,7 @@ def cmd_export(args):
     if directory not in dirs:
         dirs.append(directory)
 
-    n_turns = sum(1 for t, _ in msgs if t in ("user", "assistant"))
+    n_turns = sum(1 for _, t, _ in msgs if t in ("user", "assistant"))
     fm = [
         f"id: {args.session_id}",
         f"created: {ts(created)}",
@@ -584,7 +607,7 @@ def cmd_export(args):
 
     turn = []
     agent_output = False
-    for mtype, raw in msgs:
+    for mid, mtype, raw in msgs:
         try:
             data = json.loads(raw)
         except (ValueError, TypeError):
@@ -600,6 +623,8 @@ def cmd_export(args):
                 print()
                 p(rendered)
         elif mtype == "assistant":
+            if not (data.get("content") or []) and mid in parts:
+                data["content"] = parts[mid]
             turn.append(("assistant", data))
         elif mtype in ("location-switched", "agent-switched", "model-switched"):
             note = note_text(mtype, data)

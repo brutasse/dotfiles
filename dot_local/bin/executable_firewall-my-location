@@ -17,12 +17,11 @@ from pathlib import Path
 
 def firewall_my_location():
     response = httpx.get(
-        "https://ipv4.lookup.test-ipv6.com/ip/?callback=_jqjsp&asn=1&testdomain=test-ipv6.com&testname=test_asn4"
+        "https://v4.ident.me"
     )
     response.raise_for_status()
 
-    data = response.text.split("(", 1)[1].rsplit(")", 1)[0]
-    ip = json.loads(data)["ip"]
+    ip = response.text
 
     path = Path.home() / ".exoscale" / "exoscale.toml"
     with open(path, "rb") as f:
