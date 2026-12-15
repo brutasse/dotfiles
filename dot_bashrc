@@ -44,11 +44,22 @@ PS1="${_BASE_PS1}"
 
 
 function timer_start {
+  # The DEBUG trap also fires for simple commands run by PROMPT_COMMAND
+  # itself (the terminal title printf, this timer, kitty shell
+  # integration). Those are not user commands: ignore them, otherwise
+  # the timer is reset right after every prompt and the idle time
+  # between commands gets charged to the next one.
+  case "$BASH_COMMAND" in
+    printf*|timer_stop|*_ksi_*) return ;;
+  esac
   timer=${timer:-$SECONDS}
 }
 
 function timer_stop {
-  timer_show=$(($SECONDS - $timer))
+  timer_show=0
+  if [ -n "$timer" ]; then
+    timer_show=$(($SECONDS - $timer))
+  fi
   unset timer
 
   if [ "$timer_show" -gt 5 ]; then
