@@ -69,9 +69,9 @@ local menu        = "kickoff"
 
 -- Autostart necessary processes (like notifications daemons, status bars, etc.)
 hl.on("hyprland.start", function ()
-  hl.exec_cmd("$HOME/code/brutasse/paper-tile/tilegen --out $HOME/.local/share/paper/tile.png")
-  hl.exec_cmd("hyprpaper")
-  hl.exec_cmd("for i in 1 2 3 4 5 6 7 8 9 10; do hyprctl hyprpaper wallpaper ', $HOME/.local/share/paper/tile.png, tile' 2>/dev/null && break; sleep 0.5; done")
+  -- Generate the tile, then start hyprpaper only once it exists
+  -- (hyprpaper.conf points at the same path with fit_mode = tile).
+  hl.exec_cmd("tilegen --out $HOME/.local/share/paper/tile.png && hyprpaper")
   hl.exec_cmd("waybar")
   hl.exec_cmd("mako")
   hl.exec_cmd("nm-applet")
